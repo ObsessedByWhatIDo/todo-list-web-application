@@ -16,7 +16,7 @@
 ## Что уже реализовано
 
 - Конфигурация на Java-коде, без `web.xml`: `WebConfig` (`@Configuration`, `@ComponentScan`, `@EnableWebMvc`, `ViewResolver`, обработчик статики `/resources/**`) и `ApplicationInitializer` (регистрирует `DispatcherServlet` на `/`).
-- Слои Controller → Service → DAO. Данные хранятся в памяти (список в `RecordDao`) и сбрасываются при перезапуске.
+- Слои Controller → Service → DAO. `RecordDao` работает с PostgreSQL через Hibernate, задачи сохраняются после перезапуска приложения.
 - Главная страница на JSP + JSTL: список задач, статистика (сколько активных и выполненных), сообщения для пустого списка.
 - Добавление, выполнение и удаление задач через POST-формы с `redirect:/home`.
 - Фильтр All / Active / Done через параметр `?filter=` (регистр не важен, при неверном значении показываются все задачи). При выполнении и удалении задачи фильтр сохраняется.
@@ -68,3 +68,9 @@ src/main/webapp/resources/css         — main-page.css
 - CharacterEncodingFilter: сервлет-фильтр, который ставит UTF-8 до чтения параметров. Без него кириллица из POST-форм ломается
 - `Model` (Spring): поднос атрибутов для JSP на один запрос, Spring передаёт его в метод сам. Это не БД, а способ передать данные модели во View
 - `${...}` в JSP не экранирует HTML, это путь к XSS. Пользовательский текст выводим через `<c:out>` или `fn:escapeXml`
+
+### Урок 19
+- `DatabaseConfig` помечен `@Configuration`, поэтому `@ComponentScan` находит его сам. В `setPackagesToScan` указываем пакет с entity, иначе Hibernate не увидит `Record`
+- `EntityManagerFactory` один на приложение, потокобезопасен, внедряется в DAO через конструктор. `EntityManager` не потокобезопасен: создаём в каждом методе и закрываем в `finally`
+- Параметры в HQL: `WHERE id = :id` и `setParameter("id", id)`. Значения не приклеиваем к строке, иначе возможна инъекция
+- `id` теперь генерирует база (`IDENTITY`) вместо `counterSequence`. Поля entity без `final`, нужен конструктор без параметров

@@ -1,4 +1,4 @@
-package kz.mortcode.dto;
+package kz.mortcode.entity.dto;
 
 import kz.mortcode.entity.Record;
 import java.util.List;

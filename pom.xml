@@ -12,6 +12,10 @@
     <jakarta.servlet-api.version>6.1.0</jakarta.servlet-api.version>
     <jakarta.servlet.jsp.jstl.version>3.0.1</jakarta.servlet.jsp.jstl.version>
     <jakarta.servlet.jsp.jstl-api.version>3.0.0</jakarta.servlet.jsp.jstl-api.version>
+    <spring.version>7.1.0</spring.version>
+    <postgresql.version>42.7.15</postgresql.version>
+    <hibernate.version>7.4.17.Final</hibernate.version>
+    <jakarta.version>3.2.0</jakarta.version>
   </properties>
 
   <dependencies>
@@ -37,6 +41,28 @@
       <artifactId>jakarta.servlet.jsp.jstl</artifactId>
       <version>${jakarta.servlet.jsp.jstl.version}</version>
     </dependency>
+
+    <!--    DB    -->
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-orm</artifactId>
+      <version>${spring.version}</version>
+    </dependency>
+    <dependency>
+        <groupId>org.hibernate.orm</groupId>
+        <artifactId>hibernate-core</artifactId>
+        <version>${hibernate.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.postgresql</groupId>
+        <artifactId>postgresql</artifactId>
+        <version>${postgresql.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>jakarta.persistence</groupId>
+        <artifactId>jakarta.persistence-api</artifactId>
+        <version>${jakarta.version}</version>
+      </dependency>
   </dependencies>
   <build>
     <finalName>to-do-list-web-application</finalName>
