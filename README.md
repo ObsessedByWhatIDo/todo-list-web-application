@@ -1,14 +1,16 @@
 # Todo List Web Application
 
-Учебный проект: веб-приложение «Планировщик дел» на Spring MVC. Создаётся по урокам курса Code Kitchen по Spring.
+Учебный проект: веб-приложение «Планировщик дел» на Spring MVC и Hibernate, данные хранятся в PostgreSQL. Создаётся по урокам курса Code Kitchen по Spring.
 
-**Статус:** блок Spring MVC завершён (уроки 7–10). Продолжение с базой данных: [hibernate-example](https://github.com/ObsessedByWhatIDo/hibernate-example).
+**Статус:** блоки Spring MVC (уроки 7–10) и Hibernate (уроки 11–19) завершены. Практика по Hibernate, уроки 12–18, лежит в отдельном проекте: [hibernate-example](https://github.com/ObsessedByWhatIDo/hibernate-example).
 
 ## Стек
 
 - Java
 - Maven (web-архетип, упаковка WAR)
-- Spring MVC
+- Spring MVC, Spring ORM
+- Hibernate ORM 7 (JPA)
+- PostgreSQL 18 в Docker
 - Servlet API
 - Apache Tomcat (запуск через плагин Smart Tomcat в IntelliJ IDEA)
 - JSP + JSTL (страницы-представления)
@@ -17,6 +19,7 @@
 
 - Конфигурация на Java-коде, без `web.xml`: `WebConfig` (`@Configuration`, `@ComponentScan`, `@EnableWebMvc`, `ViewResolver`, обработчик статики `/resources/**`) и `ApplicationInitializer` (регистрирует `DispatcherServlet` на `/`).
 - Слои Controller → Service → DAO. `RecordDao` работает с PostgreSQL через Hibernate, задачи сохраняются после перезапуска приложения.
+- Подключение к базе: `DatabaseConfig` (бины `DataSource` и `EntityManagerFactory`), настройки в `application.properties`. Таблицу `records` Hibernate создаёт сам.
 - Главная страница на JSP + JSTL: список задач, статистика (сколько активных и выполненных), сообщения для пустого списка.
 - Добавление, выполнение и удаление задач через POST-формы с `redirect:/home`.
 - Фильтр All / Active / Done через параметр `?filter=` (регистр не важен, при неверном значении показываются все задачи). При выполнении и удалении задачи фильтр сохраняется.
@@ -26,12 +29,13 @@
 ## Структура проекта
 
 ```
-src/main/java/kz/mortcode/config      — WebConfig, ApplicationInitializer
+src/main/java/kz/mortcode/config      — WebConfig, DatabaseConfig, ApplicationInitializer
 src/main/java/kz/mortcode/controller  — CommonController
 src/main/java/kz/mortcode/service     — RecordService
 src/main/java/kz/mortcode/dao         — RecordDao
 src/main/java/kz/mortcode/entity      — Record, RecordStatus
 src/main/java/kz/mortcode/dto         — RecordsContainerDto
+src/main/resources                    — application.properties
 src/main/webapp/WEB-INF/views         — main-page.jsp
 src/main/webapp/resources/css         — main-page.css
 ```
@@ -40,12 +44,18 @@ src/main/webapp/resources/css         — main-page.css
 
 1. Склонировать репозиторий и открыть его в IntelliJ IDEA.
 2. Дождаться загрузки Maven-зависимостей.
-3. Создать конфигурацию запуска Smart Tomcat: указать папку установленного Tomcat и порт `8080`.
-4. Запустить приложение и открыть в браузере `http://localhost:8080/home`.
+3. Поднять базу в Docker:
+
+   ```
+   docker run --name postgres-db2 -p 127.0.0.1:5432:5432 -v postgres-db2:/var/lib/postgresql -e POSTGRES_USER=mortician -e POSTGRES_PASSWORD=4321 -e POSTGRES_DB=hibernate_db -d postgres:18
+   ```
+
+4. Создать конфигурацию запуска Smart Tomcat: указать папку установленного Tomcat и порт `8080`.
+5. Запустить приложение и открыть в браузере `http://localhost:8080/home`.
 
 ## Как это работает
 
-Запрос принимает Tomcat и передаёт его в `DispatcherServlet` (Front Controller). Тот находит метод контроллера по `@RequestMapping`, контроллер вызывает сервис, а сервис — DAO. `GET /home` кладёт в `Model` записи и статистику и возвращает `main-page`. `ViewResolver` собирает путь к JSP, и JSTL отрисовывает страницу на сервере. POST-запросы (`/add-record`, `/make-record-done`, `/delete-record`) меняют данные и отвечают `redirect:/home`.
+Запрос принимает Tomcat и передаёт его в `DispatcherServlet` (Front Controller). Тот находит метод контроллера по `@RequestMapping`, контроллер вызывает сервис, а сервис — DAO. DAO открывает `EntityManager`, и Hibernate превращает вызовы в SQL-запросы к PostgreSQL. `GET /home` кладёт в `Model` записи и статистику и возвращает `main-page`. `ViewResolver` собирает путь к JSP, и JSTL отрисовывает страницу на сервере. POST-запросы (`/add-record`, `/make-record-done`, `/delete-record`) меняют данные и отвечают `redirect:/home`.
 
 ## Заметки по урокам
 
