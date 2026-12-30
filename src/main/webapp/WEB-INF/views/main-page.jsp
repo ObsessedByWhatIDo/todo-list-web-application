@@ -96,7 +96,7 @@
         </div>
             <div class="management-container">
                 <form action="/add-record" method="post" class="management-form">
-                    <input type="text" name="title" placeholder="What needs to be done..." class="management-form__input">
+                    <input type="text" name="title" maxlength="100" placeholder="What needs to be done..." class="management-form__input">
                     <button type="submit" class="management-form__button">Add record</button>
                 </form>
             </div>

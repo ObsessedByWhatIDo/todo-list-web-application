@@ -3,7 +3,6 @@ package kz.mortcode.dao;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;
-import jakarta.transaction.Transactional;
 import kz.mortcode.entity.Record;
 import kz.mortcode.entity.RecordStatus;
 import org.springframework.stereotype.Repository;
@@ -11,7 +10,6 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 
 @Repository
-@Transactional
 public class RecordDao {
 
     @PersistenceContext

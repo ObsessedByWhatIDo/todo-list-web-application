@@ -1,6 +1,6 @@
 package kz.mortcode.service;
 
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import kz.mortcode.dao.RecordDao;
 import kz.mortcode.entity.Record;
 import kz.mortcode.entity.RecordStatus;
@@ -22,6 +22,7 @@ public class RecordService {
         this.recordDao = recordDao;
     }
 
+    @Transactional(readOnly = true)
     public RecordsContainerDto findAllRecords(String filterMode){
         List<Record> records = recordDao.findAllRecords();
         int numberOfDoneRecords = (int) records.stream().filter(record -> record.getStatus() == RecordStatus.DONE).count();

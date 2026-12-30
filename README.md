@@ -2,7 +2,7 @@
 
 Учебный проект: веб-приложение «Планировщик дел» на Spring MVC и Hibernate, данные хранятся в PostgreSQL. Создаётся по урокам курса Code Kitchen по Spring.
 
-**Статус:** блоки Spring MVC (уроки 7–10) и Hibernate (уроки 11–19) завершены. Практика по Hibernate, уроки 12–18, лежит в отдельном проекте: [hibernate-example](https://github.com/ObsessedByWhatIDo/hibernate-example).
+**Статус:** блоки Spring MVC (уроки 7–10) и Hibernate (уроки 11–20) завершены. Практика по Hibernate, уроки 12–18, лежит в отдельном проекте: [hibernate-example](https://github.com/ObsessedByWhatIDo/hibernate-example).
 
 ## Стек
 
@@ -11,6 +11,7 @@
 - Spring MVC, Spring ORM
 - Hibernate ORM 7 (JPA)
 - PostgreSQL 18 в Docker
+- Apache Commons DBCP2 (пул соединений)
 - Servlet API
 - Apache Tomcat (запуск через плагин Smart Tomcat в IntelliJ IDEA)
 - JSP + JSTL (страницы-представления)
@@ -19,7 +20,8 @@
 
 - Конфигурация на Java-коде, без `web.xml`: `WebConfig` (`@Configuration`, `@ComponentScan`, `@EnableWebMvc`, `ViewResolver`, обработчик статики `/resources/**`) и `ApplicationInitializer` (регистрирует `DispatcherServlet` на `/`).
 - Слои Controller → Service → DAO. `RecordDao` работает с PostgreSQL через Hibernate, задачи сохраняются после перезапуска приложения.
-- Подключение к базе: `DatabaseConfig` (бины `DataSource` и `EntityManagerFactory`), настройки в `application.properties`. Таблицу `records` Hibernate создаёт сам.
+- Подключение к базе: `DatabaseConfig` (бины `DataSource` с пулом соединений, `EntityManagerFactory` и `JpaTransactionManager`), настройки в `application.properties`. Таблицу `records` Hibernate создаёт сам.
+- Транзакциями управляет Spring: `@Transactional` на `RecordService`.
 - Главная страница на JSP + JSTL: список задач, статистика (сколько активных и выполненных), сообщения для пустого списка.
 - Добавление, выполнение и удаление задач через POST-формы с `redirect:/home`.
 - Фильтр All / Active / Done через параметр `?filter=` (регистр не важен, при неверном значении показываются все задачи). При выполнении и удалении задачи фильтр сохраняется.
@@ -57,16 +59,20 @@ src/main/webapp/resources/css         — main-page.css
    db.url=jdbc:postgresql://localhost:5432/hibernate_db
    db.username=mortician
    db.password=4321
+   db.connection-pool.initial-size=2
+   db.connection-pool.min-idle=2
+   db.connection-pool.max-idle=8
+   db.connection-pool.max-total=8
    hibernate.show_sql=true
    hibernate.hbm2ddl.auto=update
    ```
-   
+
 5. Создать конфигурацию запуска Smart Tomcat: указать папку установленного Tomcat и порт `8080`.
 6. Запустить приложение и открыть в браузере `http://localhost:8080/home`.
 
 ## Как это работает
 
-Запрос принимает Tomcat и передаёт его в `DispatcherServlet` (Front Controller). Тот находит метод контроллера по `@RequestMapping`, контроллер вызывает сервис, а сервис — DAO. DAO открывает `EntityManager`, и Hibernate превращает вызовы в SQL-запросы к PostgreSQL. `GET /home` кладёт в `Model` записи и статистику и возвращает `main-page`. `ViewResolver` собирает путь к JSP, и JSTL отрисовывает страницу на сервере. POST-запросы (`/add-record`, `/make-record-done`, `/delete-record`) меняют данные и отвечают `redirect:/home`.
+Запрос принимает Tomcat и передаёт его в `DispatcherServlet` (Front Controller). Тот находит метод контроллера по `@RequestMapping`, контроллер вызывает сервис, а сервис — DAO. Перед методом сервиса Spring открывает транзакцию, DAO обращается к базе через `EntityManager`, и Hibernate превращает вызовы в SQL-запросы к PostgreSQL. `GET /home` кладёт в `Model` записи и статистику и возвращает `main-page`. `ViewResolver` собирает путь к JSP, и JSTL отрисовывает страницу на сервере. POST-запросы (`/add-record`, `/make-record-done`, `/delete-record`) меняют данные и отвечают `redirect:/home`.
 
 ## Заметки по урокам
 
@@ -95,3 +101,10 @@ src/main/webapp/resources/css         — main-page.css
 - `EntityManagerFactory` один на приложение, потокобезопасен, внедряется в DAO через конструктор. `EntityManager` не потокобезопасен: создаём в каждом методе и закрываем в `finally`
 - Параметры в HQL: `WHERE id = :id` и `setParameter("id", id)`. Значения не приклеиваем к строке, иначе возможна инъекция
 - `id` теперь генерирует база (`IDENTITY`) вместо `counterSequence`. Поля entity без `final`, нужен конструктор без параметров
+
+### Урок 20
+- `@PersistenceContext` кладёт в поле прокси `EntityManager`: у каждой транзакции он свой, открывать и закрывать вручную не нужно
+- `@Transactional` (из `org.springframework`): перед методом открывается транзакция, после него `commit`, при `RuntimeException` и `Error` — `rollback`. Нужны `@EnableTransactionManagement` и бин `JpaTransactionManager`
+- `@Transactional` ставим на сервис: один метод бизнес-логики — одна транзакция. Для чтения `@Transactional(readOnly = true)`
+- Connection pool держит открытые соединения и выдаёт их повторно, а не открывает новое на каждый запрос. Настраивается в `DataSource` (`BasicDataSource`)
+- Без `ORDER BY` порядок строк из базы не гарантирован, после `UPDATE` задачи прыгали по списку
