@@ -1,5 +1,6 @@
 package kz.mortcode.service;
 
+import jakarta.transaction.Transactional;
 import kz.mortcode.dao.RecordDao;
 import kz.mortcode.entity.Record;
 import kz.mortcode.entity.RecordStatus;
@@ -12,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 
 @Service
+@Transactional
 public class RecordService {
     private final RecordDao recordDao;
 
