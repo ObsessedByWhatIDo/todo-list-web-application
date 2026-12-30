@@ -50,8 +50,19 @@ src/main/webapp/resources/css         — main-page.css
    docker run --name postgres-db2 -p 127.0.0.1:5432:5432 -v postgres-db2:/var/lib/postgresql -e POSTGRES_USER=mortician -e POSTGRES_PASSWORD=4321 -e POSTGRES_DB=hibernate_db -d postgres:18
    ```
 
-4. Создать конфигурацию запуска Smart Tomcat: указать папку установленного Tomcat и порт `8080`.
-5. Запустить приложение и открыть в браузере `http://localhost:8080/home`.
+4. Создать файл `src/main/resources/application.properties` (в репозитории его нет):
+
+   ```
+   db.driver=org.postgresql.Driver
+   db.url=jdbc:postgresql://localhost:5432/hibernate_db
+   db.username=mortician
+   db.password=4321
+   hibernate.show_sql=true
+   hibernate.hbm2ddl.auto=update
+   ```
+   
+5. Создать конфигурацию запуска Smart Tomcat: указать папку установленного Tomcat и порт `8080`.
+6. Запустить приложение и открыть в браузере `http://localhost:8080/home`.
 
 ## Как это работает
 
